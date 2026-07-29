@@ -22,16 +22,24 @@ This project combines:
 ✅ Retrieve relevant content using semantic search  
 ✅ JSON output with proper formatting  
 ✅ Trailing comma cleanup for JSON parsing robustness  
+✅ **Export to CSV format** with metadata  
+✅ **Export to Excel** with formatting and column widths  
+✅ **Automatic question deduplication** with similarity detection  
+✅ **Configurable settings** via YAML configuration file  
+✅ List all indexed PDFs with database size  
+✅ Centralized configuration management  
 
 ## Project Structure
 
 ```
 Leap-frog-rag/
 ├── rag_main.py                 # Main application
+├── config.yaml                 # Configuration file
 ├── requirements.txt            # Python dependencies
 ├── README.md                   # This file
 ├── pdfs/                       # Input PDF folder
 ├── db/                         # ChromaDB vector database storage
+├── output/                     # Exported questions (CSV/Excel)
 ├── packages_backup.yaml        # Backup of dependencies
 ```
 
@@ -82,8 +90,15 @@ python rag_main.py
 - Specify number of questions to generate
 - Choose question type: `mcq` or `descriptive`
 - Questions are generated based on PDF content and displayed as JSON
+- **Automatic deduplication** removes similar questions
+- **Export options**: Save to CSV, Excel, or both
+- Files saved to `output/` folder with timestamp
 
-**Option 3: Exit**
+**Option 3: List Indexed PDFs**
+- View all indexed PDF files
+- Shows database size for each PDF
+
+**Option 4: Exit**
 - Close the application
 
 ### Example Usage
@@ -94,12 +109,35 @@ python rag_main.py
 Options:
 1. Upload PDF
 2. Generate Questions
-3. Exit
+3. List Indexed PDFs
+4. Exit
 
-Enter choice (1/2/3): 1
+Enter choice (1/2/3/4): 1
 Enter PDF filename (place it inside 'pdfs/' folder): my_textbook.pdf
 📄 Loading and processing PDF...
 ✅ 'my_textbook.pdf' uploaded and indexed successfully.
+
+Enter choice (1/2/3/4): 2
+Enter the filename (must be previously uploaded): my_textbook.pdf
+How many questions to generate? (e.g. 5): 5
+Type of questions? (mcq / descriptive): mcq
+
+⏳ Generating questions...
+🔄 Removed 1 duplicate question(s)
+
+✅ Questions Generated:
+[
+  {
+    "type": "mcq",
+    "textbookId": "my_textbook.pdf",
+    "question": "What is...?",
+    ...
+  }
+]
+
+📥 Export questions? (csv/excel/both/no): both
+✅ Questions exported to CSV: output/questions_20240730_120530.csv
+✅ Questions exported to Excel: output/questions_20240730_120530.xlsx
 ```
 
 ## How It Works
@@ -150,6 +188,8 @@ Enter PDF filename (place it inside 'pdfs/' folder): my_textbook.pdf
 | `chromadb` | Vector database |
 | `sentence-transformers` | Embedding generation |
 | `ollama` | Local LLM inference |
+| `pyyaml` | Configuration file handling |
+| `openpyxl` | Excel export functionality |
 
 See `requirements.txt` for exact versions.
 
@@ -200,26 +240,45 @@ See `requirements.txt` for exact versions.
 
 ## Limitations
 
-- Questions can be repetitive (model dependent)
+- Questions can be repetitive in some cases (model dependent)
 - LLM response quality depends on Ollama model and PDF content quality
-- Trailing comma generation in JSON requires regex cleanup
-- No deduplication of generated questions
-- Single-threaded processing
+- Similarity threshold for deduplication (0.85) may need tuning for different domains
+- Single-threaded processing (suitable for small to medium workloads)
+- Vector database size grows with each PDF indexed
 
-## Future Improvements
+## Export Functionality
 
-- [ ] Fix deprecation warnings (migrate to newer LangChain packages)
-- [ ] Add hybrid retrieval (MMR - Maximal Marginal Relevance)
-- [ ] Implement PDF management (list, delete, update)
-- [ ] Add configuration file support
-- [ ] Export questions to CSV/Excel
-- [ ] Batch processing for multiple PDFs
-- [ ] Semantic chunking for better context preservation
-- [ ] Web API using FastAPI
-- [ ] Unit tests and validation
-- [ ] Caching and performance optimization
-- [ ] Question deduplication
-- [ ] Improved error handling and logging
+The application supports exporting generated questions to multiple formats:
+
+### CSV Export
+- Simple comma-separated format
+- Compatible with Excel, Google Sheets, and other tools
+- Includes: Question type, textbook, question text, options, correct answers, difficulty, references, metadata
+- File format: `questions_YYYYMMDD_HHMMSS.csv`
+
+### Excel Export
+- Professional Excel workbook (.xlsx)
+- Formatted headers with blue background and white text
+- Auto-adjusted column widths for readability
+- All metadata included
+- File format: `questions_YYYYMMDD_HHMMSS.xlsx`
+
+**Both formats saved to:** `output/` directory
+
+## Deduplication
+
+Automatically removes similar/duplicate questions from the generated set:
+
+- **Algorithm**: Sequence matching (SequenceMatcher from difflib)
+- **Configurable threshold**: Default 0.85 (85% similarity)
+- **Status**: Shows count of removed duplicates
+- **Can be disabled**: Set `enabled: false` in `config.yaml`
+
+Example:
+```
+✅ Questions Generated:
+🔄 Removed 2 duplicate question(s)
+```
 
 ## Troubleshooting
 
@@ -236,19 +295,68 @@ ollama pull qwen2.5-coder:1.5b
 ### Issue: JSON parsing error
 **Solution**: The regex cleanup handles most trailing commas. If issues persist, check Ollama model output quality.
 
+### Issue: Export file not created
+**Solution**: Ensure the `output/` folder has write permissions. The folder is created automatically on first run.
+
+### Issue: Deduplication removing too many questions
+**Solution**: Lower the `similarity_threshold` in `config.yaml` (e.g., 0.75 instead of 0.85)
+
 ## Configuration
 
-Current hardcoded values (can be moved to config file):
+All settings are managed through `config.yaml`. Edit this file to customize the application:
 
-```python
-PDF_FOLDER = "pdfs"
-CHROMA_DB_DIR = "db"
-COLLECTION_NAME = "pdf_collection"
-MODEL = "qwen2.5-coder:1.5b"
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
-CHUNK_SIZE = 500
-CHUNK_OVERLAP = 50
+```yaml
+# Folder paths
+folders:
+  pdf_folder: "pdfs"
+  db_folder: "db"
+  output_folder: "output"
+
+# Vector database settings
+vectordb:
+  collection_name: "pdf_collection"
+
+# Embedding model
+embedding:
+  model_name: "all-MiniLM-L6-v2"
+
+# LLM configuration
+llm:
+  model: "qwen2.5-coder:1.5b"
+
+# Text processing
+text_processing:
+  chunk_size: 500
+  chunk_overlap: 50
+
+# Export settings
+export:
+  formats:
+    - csv
+    - excel
+  include_metadata: true
+  timestamp_filename: true
+
+# Deduplication settings
+deduplication:
+  enabled: true
+  similarity_threshold: 0.85  # 0-1, higher = stricter matching
 ```
+
+### Configuration Options Explained
+
+- **pdf_folder**: Directory where PDF files are placed for indexing
+- **db_folder**: Where ChromaDB vector databases are stored
+- **output_folder**: Where exported CSV/Excel files are saved
+- **collection_name**: ChromaDB collection name for organizing embeddings
+- **model_name**: Embedding model for text vectorization
+- **llm.model**: Ollama model to use for question generation
+- **chunk_size**: Characters per text chunk for embedding
+- **chunk_overlap**: Overlap between chunks to preserve context
+- **similarity_threshold**: How strict deduplication should be (0-1)
+  - 0.85 = 85% similarity needed to consider as duplicate
+  - Lower = more aggressive deduplication
+  - Higher = more lenient (fewer duplicates removed)
 
 ## License
 

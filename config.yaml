@@ -1,0 +1,46 @@
+# PDF Question Generator Configuration
+
+# Folder paths
+folders:
+  pdf_folder: "pdfs"
+  db_folder: "db"
+  output_folder: "output"
+
+# Vector database
+vectordb:
+  collection_name: "pdf_collection"
+
+# Embedding model
+embedding:
+  model_name: "all-MiniLM-L6-v2"
+
+# LLM configuration
+llm:
+  model: "qwen2.5-coder:1.5b"
+  # Other options: llama3, neural-chat, mistral, etc.
+
+# Text processing
+text_processing:
+  chunk_size: 500
+  chunk_overlap: 50
+
+# Question generation
+question_generation:
+  default_difficulty_levels:
+    - "easy"
+    - "medium"
+    - "hard"
+  default_mcq_options: 4
+
+# Export settings
+export:
+  formats:
+    - csv
+    - excel
+  include_metadata: true
+  timestamp_filename: true
+
+# Deduplication settings
+deduplication:
+  enabled: true
+  similarity_threshold: 0.85  # 0-1, higher = stricter matching

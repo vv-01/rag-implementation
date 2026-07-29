@@ -10,6 +10,9 @@ venv/
 .env/
 .venv/
 
+#output directories
+output/
+
 # Jupyter Notebook checkpoints
 *.ipynb_checkpoints
 
