@@ -1,0 +1,52 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Virtual environments
+venv/
+.env/
+.venv/
+
+# Jupyter Notebook checkpoints
+*.ipynb_checkpoints
+
+# VSCode settings
+.vscode/
+
+# Mac OS / Linux system files
+.DS_Store
+Thumbs.db
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+
+# Pip/Conda environment metadata
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Logs
+*.log
+
+# Ollama model cache (optional - if needed)
+.ollama/
+
+# Environment files (optional)
+.env
+.env.*
+
+# JSON output (optional - if you log/generated questions)
+*.json
+
+# Ollama lock or cache files (optional)
+ollama.lock
+
+# additional files
+recordings/*
+
+db/*
+pdfs/*
